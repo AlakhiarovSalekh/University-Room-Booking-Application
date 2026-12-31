@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/github/license/AlakhiarovSalekh/University-Room-Booking-Application)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/AlakhiarovSalekh/University-Room-Booking-Application?style=social)](https://github.com/AlakhiarovSalekh/University-Room-Booking-Application/stargazers)
 
-A Java room-booking system with both command-line and Swing interfaces. The project uses an MVC-style structure and includes JUnit 5 tests for the model and booking behavior.
+A Java room-booking system with both command-line and Swing interfaces. The project uses an MVC-style structure and includes JUnit 4 and 5 tests for the model and booking behavior.
 
 ## Features
 
@@ -37,24 +37,65 @@ The application separates models, services, controllers, and views. Core areas i
 
 - Java 17
 - Java Swing
-- JUnit 5
+- JUnit 4 and 5
 - MVC-style application design
 - File-based persistence
 
 ## Running the Project
 
-Clone the repository and inspect the `src` directory:
+Use JDK 17 or later and Bash on Linux or macOS. If you haven't cloned the repository yet, start here.
 
 ```bash
 git clone https://github.com/AlakhiarovSalekh/University-Room-Booking-Application.git
-cd University-Room-Booking-Application/src
+cd University-Room-Booking-Application
 ```
 
-Compile the Java sources and run `RBSystem` using JDK 17. The project contains both command-line and graphical interfaces.
+Run the remaining steps from the repository root in the same shell. The temporary directory keeps compiled classes and downloaded dependencies out of the checkout.
+
+```bash
+out=$(mktemp -d)
+find src -name '*.java' ! -path 'src/Tests/*' > "$out/main.txt"
+javac --release 17 -encoding UTF-8 -d "$out/main" @"$out/main.txt"
+```
+
+### Swing and CLI together
+
+`RBSystem.main` opens Swing first, then starts the console menu using the same booking controller. Run `RBSystem` in IntelliJ IDEA with `src` as the source root, the JUnit dependencies below on the module classpath and Swing UI Designer form compilation enabled. Use the Run console for keyboard input. Plain `javac` does not bind the `.form` files to their Swing fields, so running those class files directly can fail before the menu appears.
+
+### CLI only
+
+For a terminal without a display, use a temporary launcher that calls the CLI directly. Enter `0` to exit.
+
+```bash
+cat > "$out/BookingCli.java" <<'JAVA'
+import controller.BookingResource;
+import service.*;
+import view.CLI.CommandLine;
+
+class BookingCli {
+    public static void main(String[] args) {
+        BookingResource booking = new BookingResource(new UserService(),
+                new RoomService(), new ReservationService(), new BuildingService());
+        new CommandLine(booking).commandLine();
+    }
+}
+JAVA
+java -cp "$out/main" "$out/BookingCli.java"
+```
 
 ## Testing
 
-The repository includes JUnit 5 tests for the booking system model and related behavior.
+Tests under `src/Tests` use both JUnit 5 (`org.junit.jupiter.api.Test`) and JUnit 4 (`org.junit.Test`). The JUnit Platform standalone JAR includes both the Jupiter and Vintage engines. After compiling the application above, run the following without starting either interface.
+
+```bash
+junit="$out/junit-platform-console-standalone-1.11.4.jar"
+curl -fLsS https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/junit-platform-console-standalone-1.11.4.jar -o "$junit"
+find src/Tests -name '*.java' > "$out/tests.txt"
+javac --release 17 -encoding UTF-8 -cp "$out/main:$junit" -d "$out/tests" @"$out/tests.txt"
+java -jar "$junit" execute --class-path "$out/main:$out/tests" --scan-class-path --fail-if-no-tests
+```
+
+Check the output for both `JUnit Jupiter` and `JUnit Vintage`. Running only Jupiter skips the JUnit 4 service tests.
 
 ## Background
 
